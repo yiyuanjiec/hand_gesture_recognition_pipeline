@@ -1,0 +1,5 @@
+train: /home/spring/hand/data/version1.0.6/train.txt
+val: /home/spring/hand/data/version1.0.6/val.txt
+
+nc: 1
+names: ['hand']
