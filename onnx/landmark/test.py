@@ -4,7 +4,7 @@ import onnxruntime as ort
 import mediapipe as mp
 
 # ===================== ONNX模型 =====================
-LM_PATH = "/home/spring/hand/HGR/hand_landmarker/landmark_224.onnx"
+LM_PATH = "/home/spring/hand/onnx/landmark/landmark_224.onnx"
 
 sess = ort.InferenceSession(LM_PATH)
 input_name = sess.get_inputs()[0].name

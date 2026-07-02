@@ -27,10 +27,10 @@ SMOOTHING_FACTOR_BOX = 0.6
 SMOOTHING_FACTOR_LM = 0.5
 
 # 连续帧手势验证参数
-GESTURE_CONFIRM_FRAMES = 3  # 需要连续1帧认定为同一手势才输出
+GESTURE_CONFIRM_FRAMES = 1  # 需要连续1帧认定为同一手势才输出
 # 手势类型分组与置信度阈值
 DYNAMIC_GESTURES = {"wave"}  # 替换为您的动态手势标签
-STATIC_GESTURES = {"call", "fist", "like", "middle_finger", "mute", "ok", "palm", "peace","no_gesture", "heart", "right", "left"}  # 替换为您的静态手势标签
+STATIC_GESTURES = {"no_gesture", "fist", "like", "middle_finger", "mute", "ok", "palm", "peace", "call","heart", "right", "left"}  # 替换为您的静态手势标签
 
 DEFAULT_CONF_THRESH = 0.5          # 默认阈值
 DYNAMIC_CONF_THRESH = 0.5          # 动态手势阈值（可更低）
@@ -534,10 +534,40 @@ while True:
     )
 
     if len(boxes) > 0:
+        # ---- 交互手选择逻辑 (替代简单取最大置信度) ----
+        if len(boxes) == 1:
+            selected_idx = 0
+        else:
+            # 计算面积 (xyxy 格式)
+            areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+            # 按面积降序排序
+            sorted_idx = np.argsort(-areas)
+            idx0 = sorted_idx[0]
+            idx1 = sorted_idx[1]
 
-        best_idx = np.argmax(scores)
+            # 取前两个的面积与垂直中心
+            area0 = areas[idx0]
+            area1 = areas[idx1]
+            cy0 = (boxes[idx0, 1] + boxes[idx0, 3]) / 2.0
+            cy1 = (boxes[idx1, 1] + boxes[idx1, 3]) / 2.0
 
-        box = boxes[best_idx]
+            # 启发式规则：次大面积不小于最大面积的60%，且次大手在最大手上方 -> 选上方的手
+            print("area1/area0 ratio:", area1/area0, "cy1:", cy1, "cy0:", cy0)
+            if area1 >= area0 * 0.60 and cy1 < cy0:
+                selected_idx = idx1
+            else:
+                selected_idx = idx0
+
+        # 只保留选中的那只手
+        boxes = boxes[selected_idx:selected_idx+1]
+        scores = scores[selected_idx:selected_idx+1]
+        classes = classes[selected_idx:selected_idx+1]
+
+        # 之后继续使用 boxes[0], scores[0], classes[0] 作为唯一目标
+        box = boxes[0]
+        score = scores[0]
+        # 注意：classes 若后续未使用可忽略，但保留对应关系
+        # ... 后续原有逻辑保持不变 ...
 
         x1, y1, x2, y2 = box
 
@@ -737,6 +767,11 @@ while True:
             input_tensor = np.expand_dims(
                 input_tensor,
                 axis=0
+            )
+
+            input_tensor = np.expand_dims(
+                input_tensor,
+                axis=1
             )
 
             pred_gesture = gesture_session.run(

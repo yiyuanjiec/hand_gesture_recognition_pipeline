@@ -7,10 +7,11 @@ from datetime import datetime
 # ------------------------
 # 配置
 # ------------------------
-onnx_path = "/home/spring/hand/onnx/detect/best.onnx"  # ONNX 模型路径
+onnx_path = "/home/spring/hand/onnx/detect/best_73.onnx"  # ONNX 模型路径
 img_size = 320                                    # 输入模型尺寸
-conf_thres = 0.5                             # 置信度阈值
-iou_thres = 0.45                                  # NMS 阈值
+conf_thres = 0.6                             # 置信度阈值
+iou_thres = 0.55                                  # NMS 阈值
+rotate_angle = 270                                  # 摄像头旋转角度 (0/90/180/270)
 # ------------------------
 # 加载 ONNX 模型
 # ------------------------
@@ -61,6 +62,20 @@ def non_max_suppression(prediction, conf_thres=0.25, iou_thres=0.45):
         return boxes[indices], scores[indices], classes[indices]
     return np.array([]), np.array([]), np.array([])
 
+# ------------------------
+# 图像旋转
+# ------------------------
+def rotate_frame(image, angle):
+    if angle == 0:
+        return image
+    elif angle == 90:
+        return cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)
+    elif angle == 180:
+        return cv2.rotate(image, cv2.ROTATE_180)
+    elif angle == 270:
+        return cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    return image
+
 # 摄像头实时检测
 cap = cv2.VideoCapture(0) 
 
@@ -69,6 +84,9 @@ while True:
     if not ret:
         print("无法获取摄像头帧，退出...")
         break
+
+    # 摄像头角度旋转
+    frame = rotate_frame(frame, rotate_angle)
 
     # 保存摄像头的原始帧
     original_frame = frame.copy()

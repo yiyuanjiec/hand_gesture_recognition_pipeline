@@ -8,9 +8,9 @@ import mediapipe as mp
 # =============================
 # 配置路径
 # =============================
-image_folder = "/home/spring/hand/hand_save_6fps/image"   # 图片文件夹
-csv_output = "/home/spring/hand/data/21point/wave6.csv"
-label = 12
+image_folder = "/home/spring/hand/hand_classify/image"   # 图片文件夹
+csv_output = "/home/spring/hand/data/21point/wave.csv"
+label = 0
 
 # =============================
 # 关键点预处理（与你训练一致）

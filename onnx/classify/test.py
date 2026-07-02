@@ -31,6 +31,10 @@ def get_args():
     parser.add_argument("--smooth_window", type=int, default=1,
                         help="连续多少帧相同手势才确认输出")
 
+    # 摄像头画面旋转 (0/90/180/270)
+    parser.add_argument("--rotate", type=int, default=270, choices=[0, 90, 180, 270],
+                        help="摄像头画面旋转角度")
+
     return parser.parse_args()
 
 
@@ -44,7 +48,7 @@ def main():
     # ===============================
     # 固定 6 FPS
     # ===============================
-    TARGET_FPS = 6
+    TARGET_FPS = 3
     FRAME_INTERVAL = 1.0 / TARGET_FPS
     last_frame_time = time.time()
 
@@ -60,9 +64,9 @@ def main():
     )
 
     # ===============================
-    # ONNX 模型加载 (8帧输入)
+    # ONNX 模型加载 (4帧输入)
     # ===============================
-    onnx_path = "/home/spring/hand/hand_save_6fps/model/hand_new.onnx"
+    onnx_path = "/home/spring/hand/hand_classify/model/dynamic.onnx"
     session = ort.InferenceSession(
         onnx_path,
         providers=["CPUExecutionProvider"]
@@ -73,17 +77,17 @@ def main():
     # ===============================
     # 标签
     # ===============================
-    label_path = "/home/spring/hand/hand_save_6fps/model/keypoint_classifier_label.csv"
+    label_path = "/home/spring/hand/onnx/classify/dymanic_label.csv"
     with open(label_path, encoding="utf-8-sig") as f:
         labels = [row[0] for row in csv.reader(f)]
     NUM_CLASSES = len(labels)
-    NO_GESTURE_ID = 8  # 假设“no_gesture”在索引8，请根据实际 csv 调整
+    NO_GESTURE_ID = 0  # 假设“no_gesture”在索引8，请根据实际 csv 调整
     print(f"标签数量: {NUM_CLASSES}, 无手势索引: {NO_GESTURE_ID}")
 
     # ===============================
-    # 8帧序列缓存
+    # 4帧序列缓存
     # ===============================
-    SEQUENCE_LENGTH = 8
+    SEQUENCE_LENGTH = 4
     sequence_buffer = deque(maxlen=SEQUENCE_LENGTH)
 
     # ===============================
@@ -120,6 +124,9 @@ def main():
         if not ret:
             break
 
+        # 摄像头画面旋转
+        image = rotate_image(image, args.rotate)
+
         image = cv.flip(image, 1)
         debug_image = copy.deepcopy(image)
 
@@ -143,13 +150,14 @@ def main():
                 landmark_list = calc_landmark_list(debug_image, hand_landmarks)
                 pre_processed = pre_process_landmark(landmark_list)
 
-                # 添加到8帧缓存
+                # 添加到4帧缓存
                 sequence_buffer.append(pre_processed.flatten())   # (21,2) → (42,)
 
-                # 凑够 8 帧再推理
+                # 凑够 4 帧再推理
                 if len(sequence_buffer) == SEQUENCE_LENGTH:
                     input_tensor = np.array(sequence_buffer, dtype=np.float32)  # (8, 42)
                     input_tensor = np.expand_dims(input_tensor, axis=0)         # (1, 8, 42)
+                    input_tensor = np.expand_dims(input_tensor, axis=1)         # (1, 1, 8, 42)
 
                     pred = session.run([output_name], {input_name: input_tensor})[0]
                     raw_class = np.argmax(pred[0])
@@ -192,10 +200,10 @@ def main():
                     labels[hand_sign_id],
                     confidence
                 )
-        else:
-            # 手消失 → 清空所有缓存和历史
-            sequence_buffer.clear()
-            prediction_history.clear()
+        # else:
+        #     # 手消失 → 清空所有缓存和历史
+        #     sequence_buffer.clear()
+        #     prediction_history.clear()
             # hand_sign_id 保持 NO_GESTURE_ID, confidence=0
 
         # 显示 FPS 和状态信息
@@ -209,6 +217,19 @@ def main():
 
     cap.release()
     cv.destroyAllWindows()
+
+
+def rotate_image(image, angle):
+    """旋转图像，支持 0/90/180/270 度"""
+    if angle == 0:
+        return image
+    elif angle == 90:
+        return cv.rotate(image, cv.ROTATE_90_CLOCKWISE)
+    elif angle == 180:
+        return cv.rotate(image, cv.ROTATE_180)
+    elif angle == 270:
+        return cv.rotate(image, cv.ROTATE_90_COUNTERCLOCKWISE)
+    return image
 
 
 def calc_bounding_rect(image, landmarks):

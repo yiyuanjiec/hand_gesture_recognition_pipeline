@@ -22,7 +22,7 @@ def focal_loss(gamma=2.0, alpha=0.25, num_classes=13):
 
 
 model = tf.keras.models.load_model(
-    "/home/spring/hand/hand_save_6fps/model/keypoint_classifier_13cls.hdf5",
+    "/home/spring/hand/hand_classify/model/dynamic.hdf5",
     custom_objects={
         "loss": focal_loss(),
         "focal_loss": focal_loss
@@ -32,11 +32,11 @@ model = tf.keras.models.load_model(
 onnx_model, _ = tf2onnx.convert.from_keras(
     model,
     input_signature=(
-        tf.TensorSpec((None, 8,42), tf.float32, name="input"),
+        tf.TensorSpec((1, 1, 4, 42), tf.float32, name="input"),
     ),
-    opset=13
+    opset=11
 )
 
-onnx.save(onnx_model, "/home/spring/hand/hand_save_6fps/model/hand_new.onnx")
+onnx.save(onnx_model, "/home/spring/hand/hand_classify/model/dynamic.onnx")
 
 print("转换成功")

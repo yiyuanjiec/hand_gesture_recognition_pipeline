@@ -99,8 +99,8 @@ def extract_10_groups_60fps(video_path, root_out, manual_rotation=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="从60fps视频提取10组6fps序列")
-    parser.add_argument("--video", default="/home/spring/hand/hand_save_6fps/video/7.mp4")
-    parser.add_argument("--out", default="/home/spring/hand/hand_save_6fps/image7")
+    parser.add_argument("--video", default="/home/spring/hand/hand_classify/video/3.mp4")
+    parser.add_argument("--out", default="/home/spring/hand/hand_save_6fps/image")
     parser.add_argument("--rotate", type=int, default=None, help="手动旋转角度 (90/180/270)，不填则自动检测")
     args = parser.parse_args()
 
